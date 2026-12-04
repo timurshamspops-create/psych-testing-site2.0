@@ -105,3 +105,20 @@ function renderChart(labels, averages) {
     }
   });
 }
+function renderTable(tests, stats, source) {
+  var last = {};
+  try { last = JSON.parse(localStorage.getItem("psych_last") || "{}"); } catch (e) {}
+  document.getElementById("results-table-body").innerHTML = tests.map(function (t) {
+    var n = t.questions.length, s = stats[t.id];
+    var avg = s && s.count ? (s.sum / s.count) * n : null;
+    var mine = last[t.id];
+    var cmp = "—";
+    if (source === "server" && avg !== null && mine != null) {
+      var diff = mine - avg;
+      cmp = Math.abs(diff) < 0.05 * n * 5 ? "≈ на уровне" : diff > 0 ? "↑ выше среднего" : "↓ ниже среднего";
+    }
+    return "<tr><td>" + t.title + "</td><td>" + (avg === null ? "—" : avg.toFixed(1)) +
+           "</td><td>" + n * 5 + "</td><td>" + (mine == null ? "не проходили" : mine) +
+           "</td><td>" + cmp + "</td></tr>";
+  }).join("");
+}
