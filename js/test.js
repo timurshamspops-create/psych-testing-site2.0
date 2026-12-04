@@ -83,29 +83,90 @@
 
   function handleSubmit() {
     var values = currentTest.questions.map(function (q) { return answers[q.id]; });
-    var average = values.reduce(function (a, b) { return a + b; }, 0) / values.length;
+    var n = values.length;
+    var sum = values.reduce(function (a, b) { return a + b; }, 0);
+    var average = sum / n;
 
     addLocalResult(currentTest.id, average);
-    submitToAppsScript(currentTest.id, average);
+    saveLastScore(currentTest.id, sum);
 
     formEl.style.display = "none";
     resultEl.style.display = "";
-    resultEl.innerHTML = resultHTML(average);
+    resultEl.innerHTML = '<p class="lede">Считаем…</p>';
+
+    // сначала берём среднее по другим людям, и только потом отправляем свой результат
+    fetchGroupStats(currentTest.id).then(function (g) {
+      resultEl.innerHTML = resultHTML(sum, n, average, g);
+      drawResultChart(sum, n, g);
+      submitToAppsScript(currentTest.id, average);
+    });
   }
 
-  function resultHTML(average) {
-    var rounded = Math.round(average * 10) / 10;
-    var level = rounded < 2.34 ? "Ниже среднего" : rounded < 3.67 ? "Средний" : "Выше среднего";
+  function fetchGroupStats(testId) {
+    if (!APPS_SCRIPT_URL) return Promise.resolve(null);
+    return fetch(APPS_SCRIPT_URL)
+      .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
+      .then(function (rows) { return rows.filter(function (r) { return r.id === testId; })[0] || null; })
+      .catch(function () { return null; }); // промис никогда не падает
+  }
+
+  function pickInterpretation(average) {
+    var list = currentTest.interpretations || [];
+    var found = null;
+    list.forEach(function (it) { if (average >= it.from) found = it; });
+    return found;
+  }
+
+  function compareHTML(sum, n, g) {
+    if (!g || g.count < 5) {
+      return '<p class="lede">Для сравнения с другими участниками пока мало данных.</p>';
+    }
+    var avgPts = g.avg * n;
+    var diff = sum - avgPts;
+    var verdict = Math.abs(diff) < 0.05 * n * 5 ? "на уровне среднего"
+                : diff > 0 ? "выше среднего" : "ниже среднего";
+    return "<p>Средний балл по этому тесту: <b>" + avgPts.toFixed(1) +
+           "</b> (прошли: " + g.count + "). Ваш результат — <b>" + verdict + "</b>.</p>";
+  }
+
+  function resultHTML(sum, n, average, g) {
+    var level = pickInterpretation(average);
     return (
-      '<div class="result-score">' + rounded.toFixed(1) + " / 5</div>" +
-      '<div class="result-level">' + level + " показатель по этому тесту</div>" +
-      "<p class=\"lede\">Это самооценочный показатель, а не медицинский диагноз. " +
-      "Ваш результат добавлен в общую статистику.</p>" +
+      '<div class="result-score">' + sum + " / " + n * 5 + "</div>" +
+      (level
+        ? '<div class="result-level">' + escapeHTML(level.title) + "</div><p>" + escapeHTML(level.text) + "</p>"
+        : "") +
+      compareHTML(sum, n, g) +
+      '<div class="chart-wrap"><canvas id="result-chart"></canvas></div>' +
+      '<p class="lede">Это самооценочный показатель, а не медицинский диагноз.</p>' +
       '<a class="btn" href="results.html">Смотреть статистику</a> ' +
       '<a class="btn secondary" href="index.html">К списку тестов</a>'
     );
   }
 
+  function drawResultChart(sum, n, g) {
+    var canvas = document.getElementById("result-chart");
+    if (!canvas || typeof Chart === "undefined") return;
+    var labels = ["Ваш балл"], data = [sum], colors = ["#b97a2b"];
+    if (g && g.count >= 5) {
+      labels.push("Средний"); data.push(Math.round(g.avg * n * 10) / 10); colors.push("#4b7a72");
+    }
+    labels.push("Максимум"); data.push(n * 5); colors.push("#6b6e66");
+    new Chart(canvas.getContext("2d"), {
+      type: "bar",
+      data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderRadius: 4, maxBarThickness: 48 }] },
+      options: { indexAxis: "y", plugins: { legend: { display: false } },
+                 scales: { x: { beginAtZero: true, max: n * 5 } } }
+    });
+  }
+
+  function saveLastScore(testId, sum) {
+    try {
+      var d = JSON.parse(localStorage.getItem("psych_last") || "{}");
+      d[testId] = sum;
+      localStorage.setItem("psych_last", JSON.stringify(d));
+    } catch (e) {}
+  }
   function submitToAppsScript(testId, average) {
     if (!APPS_SCRIPT_URL) return;
     // no-cors + text/plain намеренно: так запрос уходит без CORS preflight,
