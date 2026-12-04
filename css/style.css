@@ -422,3 +422,4 @@ button:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+.result-chart-wrap { max-width: 480px; margin: 16px 0; }
