@@ -34,11 +34,20 @@ Promise.all([fetchTests(), fetchStats()]).then(function (results) {
     var s = stats[t.id];
     return sum + (s ? s.count : 0);
   }, 0);
-  var overallAvg = averages.reduce(function (a, b) { return a + b; }, 0) /
-    averages.filter(function (v) { return v > 0; }).length || 0;
+  var last = {};
+  try { last = JSON.parse(localStorage.getItem("psych_last") || "{}"); } catch (e) {}
+  var doneCount = tests.filter(function (t) { return last[t.id] != null; }).length;
 
-  renderStatCards(totalCompletions, tests.length, overallAvg);
+  var popular = "—";
+  var best = 0;
+  tests.forEach(function (t) {
+    var s = stats[t.id];
+    if (s && s.count > best) { best = s.count; popular = t.title; }
+  });
+
+  renderStatCards(totalCompletions, doneCount + " из " + tests.length, popular);
   renderChart(labels, averages);
+  renderTable(tests, stats, source);
 });
 
 function fetchStats() {
@@ -67,12 +76,12 @@ function localOrDemo() {
   return hasLocal ? { data: local, source: "local" } : { data: DEMO_STATS, source: "demo" };
 }
 
-function renderStatCards(totalCompletions, testCount, overallAvg) {
+function renderStatCards(totalCompletions, doneText, popular) {
   var row = document.getElementById("stat-row");
   row.innerHTML =
     statCard(totalCompletions, "Всего прохождений") +
-    statCard(testCount, "Тестов доступно") +
-    statCard(overallAvg.toFixed(1) + " / 5", "Средний балл по всем тестам");
+    statCard(doneText, "Вы прошли тестов") +
+    statCard(popular, "Самый популярный тест");
 }
 
 function statCard(num, label) {
