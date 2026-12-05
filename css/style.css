@@ -423,3 +423,40 @@ button:focus-visible,
   * { transition: none !important; animation: none !important; }
 }
 .result-chart-wrap { max-width: 480px; margin: 16px 0; }
+@media (max-width: 640px) {
+  .results-table,
+  .results-table tbody,
+  .results-table tr,
+  .results-table td { display: block; width: 100%; box-sizing: border-box; }
+
+  .results-table thead { display: none; }
+
+  .results-table tr {
+    border: 1px solid #d8d4c8;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  .results-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border: none;
+    padding: 4px 0;
+    text-align: right;
+  }
+
+  .results-table td::before {
+    content: attr(data-label);
+    color: #6b6e66;
+    text-align: left;
+  }
+
+  .results-table td:first-child {
+    font-weight: 600;
+    font-size: 1.05em;
+    text-align: left;
+  }
+  .results-table td:first-child::before { content: none; }
+}
