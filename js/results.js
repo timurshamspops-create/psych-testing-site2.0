@@ -110,7 +110,23 @@ function wrapLabel(text, maxChars) {
 function renderChart(labels, averages) {
   var ctx = document.getElementById("results-chart").getContext("2d");
   var isNarrow = window.innerWidth < 600;
-  var maxChars = isNarrow ? 10 : 16;
+  var maxChars = isNarrow ? 14 : 16;
+
+  var categoryAxis = {
+    ticks: {
+      autoSkip: false,
+      maxRotation: 0,
+      minRotation: 0,
+      color: "#1f2421",
+      font: { size: isNarrow ? 13 : 14, weight: "600" }
+    },
+    grid: { display: false }
+  };
+  var valueAxis = {
+    beginAtZero: true,
+    max: 5,
+    ticks: { stepSize: 1, color: "#1f2421", font: { size: 13 } }
+  };
 
   new Chart(ctx, {
     type: "bar",
@@ -121,34 +137,15 @@ function renderChart(labels, averages) {
         data: averages.map(function (v) { return Math.round(v * 100) / 100; }),
         backgroundColor: labels.map(function (_, i) { return PALETTE[i % PALETTE.length]; }),
         borderRadius: 4,
-        maxBarThickness: 64
+        maxBarThickness: 48
       }]
     },
     options: {
+      indexAxis: isNarrow ? "y" : "x",
       responsive: true,
       aspectRatio: isNarrow ? 1.1 : 2,
       plugins: { legend: { display: false } },
-      scales: {
-        x: {
-          ticks: {
-            autoSkip: false,
-            maxRotation: 0,
-            minRotation: 0,
-            color: "#1f2421",
-            font: { size: isNarrow ? 12 : 14, weight: "600" }
-          },
-          grid: { display: false }
-        },
-        y: {
-          beginAtZero: true,
-          max: 5,
-          ticks: {
-            stepSize: 1,
-            color: "#1f2421",
-            font: { size: 13 }
-          }
-        }
-      }
+      scales: isNarrow ? { x: valueAxis, y: categoryAxis } : { x: categoryAxis, y: valueAxis }
     }
   });
 }
@@ -164,8 +161,11 @@ function renderTable(tests, stats, source) {
       var diff = mine - avg;
       cmp = Math.abs(diff) < 0.05 * n * 5 ? "≈ на уровне" : diff > 0 ? "↑ выше среднего" : "↓ ниже среднего";
     }
-    return "<tr><td>" + t.title + "</td><td>" + (avg === null ? "—" : avg.toFixed(1)) +
-           "</td><td>" + n * 5 + "</td><td>" + (mine == null ? "не проходили" : mine) +
-           "</td><td>" + cmp + "</td></tr>";
-  }).join("");
+    return "<tr>" +
+      '<td data-label="Тест">' + t.title + "</td>" +
+      '<td data-label="Средний балл">' + (avg === null ? "—" : avg.toFixed(1)) + "</td>" +
+      '<td data-label="Максимум">' + n * 5 + "</td>" +
+      '<td data-label="Ваш балл">' + (mine == null ? "не проходили" : mine) + "</td>" +
+      '<td data-label="Сравнение">' + cmp + "</td>" +
+      "</tr>";
 }
