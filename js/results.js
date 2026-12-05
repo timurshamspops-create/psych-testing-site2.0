@@ -91,12 +91,31 @@ function statCard(num, label) {
   );
 }
 
+function wrapLabel(text, maxChars) {
+  var words = text.split(" ");
+  var lines = [];
+  var line = "";
+  words.forEach(function (w) {
+    if (line.length > 0 && (line + " " + w).length > maxChars) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = line.length > 0 ? line + " " + w : w;
+    }
+  });
+  if (line.length > 0) lines.push(line);
+  return lines;
+}
+
 function renderChart(labels, averages) {
   var ctx = document.getElementById("results-chart").getContext("2d");
+  var isNarrow = window.innerWidth < 600;
+  var maxChars = isNarrow ? 10 : 16;
+
   new Chart(ctx, {
     type: "bar",
     data: {
-      labels: labels,
+      labels: labels.map(function (l) { return wrapLabel(l, maxChars); }),
       datasets: [{
         label: "Средний балл",
         data: averages.map(function (v) { return Math.round(v * 100) / 100; }),
@@ -107,9 +126,28 @@ function renderChart(labels, averages) {
     },
     options: {
       responsive: true,
+      aspectRatio: isNarrow ? 1.1 : 2,
       plugins: { legend: { display: false } },
       scales: {
-        y: { beginAtZero: true, max: 5, ticks: { stepSize: 1 } }
+        x: {
+          ticks: {
+            autoSkip: false,
+            maxRotation: 0,
+            minRotation: 0,
+            color: "#1f2421",
+            font: { size: isNarrow ? 12 : 14, weight: "600" }
+          },
+          grid: { display: false }
+        },
+        y: {
+          beginAtZero: true,
+          max: 5,
+          ticks: {
+            stepSize: 1,
+            color: "#1f2421",
+            font: { size: 13 }
+          }
+        }
       }
     }
   });
