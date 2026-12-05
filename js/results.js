@@ -168,4 +168,5 @@ function renderTable(tests, stats, source) {
       '<td data-label="Ваш балл">' + (mine == null ? "не проходили" : mine) + "</td>" +
       '<td data-label="Сравнение">' + cmp + "</td>" +
       "</tr>";
+  }).join("");
 }
